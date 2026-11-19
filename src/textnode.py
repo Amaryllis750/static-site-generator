@@ -53,5 +53,3 @@ def textnode_to_htmlnode(textNode: TextNode)-> LeafNode:
     
     
     return LeafNode(tag, value, props)
-
-print(textnode_to_htmlnode(TextNode("Hello", TextType.LINK, "https://google.com")).to_html())
