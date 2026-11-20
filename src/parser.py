@@ -7,9 +7,13 @@ def split_text_by_delimeter(
     node_units = []
     for node in nodes:
         if node.text_type is not TextType.TEXT:
-            raise Exception("Non TEXT TextNode cannot be split")
+            node_units.append(node)
+            continue
 
         elements = node.value.split(delimeter)
+        if len(elements) % 2 == 0:
+            # if the delimeter was not closed, the length of the list will be even
+            raise Exception(f"Delimeter f{delimeter} was not closed")
         sub_nodes = [
             TextNode(x.strip(), TextType.TEXT) if i % 2 == 0 else TextNode(x.strip(), text_type)
             for i, x in enumerate(elements)
@@ -30,7 +34,8 @@ def split_image_nodes(old_nodes: list[TextNode]) -> list[TextNode]:
     new_nodes = []
     for node in old_nodes:
         if node.text_type != TextType.TEXT:
-            raise Exception("non TextNode cannot be split")
+            new_nodes.append(node)
+            continue
         matches = extract_markdown_images(node.value)
         text_index = 0
         for match in matches:
@@ -54,7 +59,8 @@ def split_link_nodes(old_nodes: list[TextNode]) -> list[TextNode]:
     new_nodes = []
     for node in old_nodes:
         if node.text_type != TextType.TEXT:
-            raise Exception("Only Text type Text Nodes can be split")
+            new_nodes.append(node)
+            continue
         matches = extract_markdown_links(node.value)
         text_index = 0
         for match in matches:
@@ -74,4 +80,12 @@ def split_link_nodes(old_nodes: list[TextNode]) -> list[TextNode]:
     
     return new_nodes
             
-            
+    
+def split_text_to_text_nodes(text: str) -> list[TextNode]:
+    node = TextNode(text, TextType.TEXT)
+    split_by_code = split_text_by_delimeter([node], '`', TextType.CODE)
+    split_by_bold = split_text_by_delimeter(split_by_code, '**', TextType.BOLD)
+    split_by_italic = split_text_by_delimeter(split_by_bold, '*', TextType.ITALIC)
+    split_by_images = split_image_nodes(split_by_italic)
+    split_by_links = split_link_nodes(split_by_images)
+    return split_by_links

@@ -28,6 +28,17 @@ class TestParser(unittest.TestCase):
             TextNode("Daniel", TextType.BOLD), 
             TextNode("is my name", TextType.TEXT)
         ], text_nodes)
+    
+    def test_split_by_delimeter_nonexistent_element(self):
+        node  = TextNode("There is **no** code in this sentence", TextType.TEXT)
+        text_nodes = split_text_by_delimeter([node], "`", TextType.CODE)
+        self.assertEqual(1, len(text_nodes))
+        self.assertEqual([node], text_nodes)
+    
+    def test_split_by_delimeter_open_delimeter(self):
+        node  = TextNode("There is **no code in this sentence", TextType.TEXT)
+        with self.assertRaises(Exception):
+            text_nodes = split_text_by_delimeter([node], "**", TextType.BOLD)
         
     def test_extract_markdown_image(self):
         markdown_image = "This is my image ![image text](http://localhost:8000/images)"
@@ -101,11 +112,6 @@ class TestParser(unittest.TestCase):
         children_nodes=  split_link_nodes([textnode])
         self.assertEqual(3, len(children_nodes))
         
-    def test_split_link_nodes_raises_error(self):
-        text_node = TextNode("This is my link [link text](http://localhost:8000/links) right here", TextType.LINK)
-        with self.assertRaises(Exception):
-            split_link_nodes([text_node])
-        
         
     def test_split_link_nodes(self):
         text_node = TextNode("These are some links: [link text](http://localhost:800/links) rith here and [second link](some link) here", TextType.TEXT)
@@ -117,4 +123,31 @@ class TestParser(unittest.TestCase):
             TextNode("second link", TextType.LINK, "some link"),
             TextNode("here", TextType.TEXT)
         ], children_nodes)
+
+    def test_text_to_text_nodes_plain_text(self):
+        text_nodes = split_text_to_text_nodes("Just some plain text")
+        self.assertListEqual([
+            TextNode("Just some plain text", TextType.TEXT)
+        ], text_nodes)
+
+    def test_split_text_to_text_nodes_inline_formatting(self):
+        text_nodes = split_text_to_text_nodes("This is **bold** and `code`")
+        self.assertListEqual([
+            TextNode("This is", TextType.TEXT),
+            TextNode("bold", TextType.BOLD),
+            TextNode("and", TextType.TEXT),
+            TextNode("code", TextType.CODE),
+        ], text_nodes)
+
+    def test_split_text_to_text_nodes_images_and_links(self):
+        text_nodes = split_text_to_text_nodes(
+            "Visit [the site](https://example.com) and see ![a picture](image.png)"
+        )
+        self.assertListEqual([
+            TextNode("Visit", TextType.TEXT),
+            TextNode("the site", TextType.LINK, "https://example.com"),
+            TextNode("and see", TextType.TEXT),
+            TextNode("a picture", TextType.IMAGE, "image.png"),
+        ], text_nodes)
+
     
