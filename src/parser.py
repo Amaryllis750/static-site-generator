@@ -1,5 +1,16 @@
 from textnode import TextNode, TextType
 import re
+import textwrap
+from enum import Enum
+
+class BlockType(Enum):
+    PARAGRAPH = "PARAGRAPH"
+    HEADING="HEADING"
+    MULTILINE_CODE="MULTILINE_CODE"
+    QUOTE="QUOTE"
+    UNORDERED_LIST="UNORDERED_LIST"
+    ORDERED_LIST="ORDERED_LIST"
+
 
 def split_text_by_delimeter(
     nodes: list[TextNode], delimeter: str, text_type: TextType
@@ -89,3 +100,30 @@ def split_text_to_text_nodes(text: str) -> list[TextNode]:
     split_by_images = split_image_nodes(split_by_italic)
     split_by_links = split_link_nodes(split_by_images)
     return split_by_links
+
+def markdown_to_blocks(text: str) -> list[str]:
+    text = textwrap.dedent(text).strip()
+    blocks = text.split("\n\n")
+    blocks = [block.strip() for block in blocks] # remove whitespace
+    blocks = [block for block in blocks if block] # remove empty blocks
+    return blocks
+
+def block_to_block_type(block: str) -> BlockType:
+    heading_regex = r"^(#{1,6})[ \t]+(.+)\Z"
+    multiline_code_regex = r"(?m)^```[^\n]*\n([\s\S]*?)\n```[ \t]*$"
+    quote_regex = r"^>[ \t]?(.*)\Z"
+    unordered_list_regex = r"\A-[ \t]+.+(?:\n-[ \t]+.+)*\Z"
+    ordered_list_regex = r"\A\d+\.[ \t]+.+(?:\n\d+\.[ \t]+.+)*\Z"
+    
+    if re.fullmatch(heading_regex, block):
+        return BlockType.HEADING
+    elif re.fullmatch(multiline_code_regex, block):
+        return BlockType.MULTILINE_CODE
+    elif re.fullmatch(quote_regex, block):
+        return BlockType.QUOTE
+    elif re.fullmatch(unordered_list_regex, block):
+        return BlockType.UNORDERED_LIST
+    elif re.fullmatch(ordered_list_regex, block):
+        return BlockType.ORDERED_LIST
+    else:
+        return BlockType.PARAGRAPH
